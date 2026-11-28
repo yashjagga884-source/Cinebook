@@ -1,0 +1,5 @@
+# Local secrets and generated exports/test artifacts
+config/db.properties
+exports/
+out-test/
+*.tmp
