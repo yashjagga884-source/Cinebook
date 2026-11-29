@@ -4,6 +4,7 @@ public class Seat {
     private String seatNumber;
     private SeatType seatType;
     private boolean isBooked;
+    private boolean isHeld;
     private double price;
 
     public Seat() {
@@ -46,6 +47,21 @@ public class Seat {
 
     public void setBooked(boolean booked) {
         isBooked = booked;
+        if (booked) {
+            isHeld = false;
+        }
+    }
+
+    public boolean isHeld() {
+        return isHeld;
+    }
+
+    public void setHeld(boolean held) {
+        isHeld = held;
+    }
+
+    public boolean isAvailable() {
+        return !isBooked && !isHeld;
     }
 
     public double getPrice() {
