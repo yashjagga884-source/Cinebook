@@ -1,5 +1,7 @@
 package model;
 
+import util.PasswordUtil;
+
 public abstract class User {
     private final String userId;
     private final String name;
@@ -17,5 +19,6 @@ public abstract class User {
     public String getName() { return name; }
     public String getEmail() { return email; }
     public String getPassword() { return password; }
-    public boolean authenticate(String candidate) { return password.equals(candidate); }
+    public abstract String getRole();
+    public boolean authenticate(String candidate) { return PasswordUtil.matches(candidate, password); }
 }

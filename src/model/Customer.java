@@ -11,6 +11,19 @@ public class Customer extends User {
         super(userId, name, email, password);
     }
 
+    @Override
+    public String getRole() {
+        return "CUSTOMER";
+    }
+
     public List<Booking> getBookings() { return Collections.unmodifiableList(bookings); }
-    public void addBooking(Booking booking) { bookings.add(booking); }
+
+    public void addBooking(Booking booking) {
+        for (Booking existing : bookings) {
+            if (existing.getBookingId().equals(booking.getBookingId())) {
+                return;
+            }
+        }
+        bookings.add(booking);
+    }
 }
