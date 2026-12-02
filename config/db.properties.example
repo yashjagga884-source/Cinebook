@@ -1,0 +1,7 @@
+# Copy this file to config/db.properties (gitignored) or set CINEBOOK_DB_URL,
+# CINEBOOK_DB_USER, and CINEBOOK_DB_PASSWORD environment variables.
+db.url=jdbc:mysql://localhost:3306/cinebook?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+db.user=root
+db.password=dbms
+# Storage mode: auto (default: MySQL JDBC with CSV fallback), jdbc, or csv
+storage.mode=auto
