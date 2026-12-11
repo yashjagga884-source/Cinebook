@@ -1,34 +1,25 @@
-# CineBook problem and scope
+# CineBook Problem and Scope
 
 ## Problem statement
 
-A small cinema needs a consistent way to show movie performances and seat availability while preventing the same seat from being sold twice. CineBook is an academic Java console prototype that lets a customer browse sample movies and shows, reserve available seats, and cancel a booking. Its defined sample catalogue and local text-file persistence make the workflow small enough to implement and explain as a standalone Java application.
+A small cinema needs a consistent way to display movie performances and seat availability while preventing the same seat from being sold twice. CineBook is an academic Java console application that lets customers browse movies and shows, reserve available seats, and cancel bookings, while letting administrators manage the catalogue, inspect Stream analytics, and import/export CSV records on top of MySQL 8.0 JDBC persistence with automatic CSV fallback.
 
 ## Intended users and context
 
-- **Customer:** browses the sample catalogue, selects a show and seats, and can review or cancel bookings.
-- **Cinema operator/evaluator:** runs the prototype and reviews the booking report and local booking records.
-- **Context:** a single-process classroom demonstration; no connection to real cinema inventory or payment service.
+- **Customer:** registers, logs in, browses/searches movies, views show seat maps, books seats, views booking history, and cancels active bookings.
+- **Administrator:** logs in with `ADMIN` role, manages movies, cinemas, screens, and scheduled shows, views/cancels bookings across customers, reviews Stream-based occupancy and revenue reports, and runs CSV import/export or CSV-to-JDBC migration.
+- **Context:** Java console application targeting JDK 21+ and MySQL 8.0 (with local UTF-8 CSV fallback when MySQL is unavailable).
 
 ## Measurable objectives
 
-1. List five sample movies and five shows, and search the catalogue by title or genre.
-2. Display a show-specific seat map and current availability.
-3. Accept an available multi-seat selection, produce a unique booking reference, calculate the seat total, save it to a UTF-8 text/CSV file, and reload the saved booking before confirming it.
-4. Reject an invalid show, malformed customer email, missing/nonexistent/duplicate/already-booked seat without changing availability.
-5. Reload active bookings and occupied seats after restart; cancel an active booking, persist its cancelled status, release its seats, and allow those seats to be booked again.
-6. Produce a Stream-based count of active bookings by movie.
-
-## Scope and expected outputs
-
-The Phase 1 prototype has exactly the 20 top-level classes listed in the `TASK.md` class map. It covers movie/show search, seat layout, multi-seat reservation, history, cancellation, text-file persistence, and a small booking report. It uses Java collections and standard Java file I/O only.
-
-Expected console outputs include movie/show lists, `O`/`X` seat maps, a booking reference and total, controlled validation messages, history/cancellation status, and report counts. A saved booking file contains a header plus one escaped CSV row per booking.
+1. Persist users, movies, cinemas, screens, shows, bookings, and booked seats in MySQL 8.0 via JDBC (`PreparedStatement`, transactions, foreign keys, and `uq_active_show_seat` active-seat constraint).
+2. Fall back cleanly to UTF-8 CSV repositories when `storage.mode=auto` and MySQL is unconfigured or unreachable, and fail explicitly when `storage.mode=jdbc` cannot connect.
+3. Restore active bookings and occupied seats on startup; reload-verify newly saved bookings; persist cancellations before releasing seats so cancelled seats can be rebooked.
+4. Provide Admin CRUD for movies, cinemas, screens, and shows while guarding referential integrity (preventing deletion of movies with shows or shows with bookings).
+5. Generate Stream-based analytics reports (active bookings/revenue by movie, show occupancy %, overall summary) and support atomic CSV export, movie import (`.csv` and `.dat`), and CSV-to-active-storage sync.
 
 ## Boundaries and assumptions
 
-- Java 21 source compatibility; no SQL, JDBC, relational database, server, or external dependency.
-- The prototype uses fixed sample movies/shows embedded in `CineBookApp`; no administrator catalogue editor is included in Phase 1.
-- Customer name/email are collected when booking; registration and authentication are not part of the 20-class map.
-- Booking records and active occupied seats are restored from file. Concurrent multi-process access, remote inventory, payment, food, and production security are excluded.
-- Phase 2's ten classes and additional admin/import/export features remain out of this first-evaluation build.
+- Targets JDK 21+ compatibility (`--release 21`) with `mysql-connector-j-8.4.0.jar` in `lib/` (plain `javac` build, no Maven/Gradle required).
+- Single-process console UI; concurrent booking safety at the database layer is reinforced via InnoDB transactions and `uq_active_show_seat`.
+- Phase 1 evidence files under `docs/evidence/` are preserved as historical baseline artifacts; Phase 2 verification records are tracked in `docs/validation.md` and `test/CineBookPhase2Test.java`.
