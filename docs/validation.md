@@ -1,29 +1,34 @@
-# Phase 1 validation record
+# CineBook Validation Record
 
-Current source and observed results are captured under `docs/evidence/`.
+## Phase 1 Baseline
 
-| Scenario | Expected | Observed | Evidence |
+Historical Phase 1 captures remain under `docs/evidence/`.
+
+## Phase 2 & JDBC Validation (`2026-12-12`)
+
+| Check | Scope | Observed Result | Notes |
 |---|---|---|---|
-| Compile prototype | All 20 Phase 1 classes compile with Java 21 language/API compatibility. | Passed using JDK 26 `javac --release 21`; source file and top-level class counts are both 20. | `docs/evidence/phase1-class-count.txt` |
-| Book multiple available seats | Booking receives a unique reference, correct seat total, and a stored/reloaded file record. | Passed; seats A1 and A2 total Rs. 300.00 and the app reports save/reload verification. | `docs/evidence/phase1-first-run.txt`, `outputs/CineBookPrototype/data/bookings.txt` |
-| Book a seat already held | Existing active seat cannot be booked again. | Passed; A1 was rejected and availability stayed unchanged. | `docs/evidence/phase1-first-run.txt` |
-| Restart and reload active seats | Booking history and occupancy are restored from text file. | Passed; restarted run showed 38/40 available and A1/A2 marked booked. | `docs/evidence/phase1-reload-cancel-rebook.txt` |
-| Cancel and rebook | Cancellation is persisted; seats become available; a new booking can reserve the released seat. | Passed; cancelled A1/A2 booking and then rebooked A1. | `docs/evidence/phase1-reload-cancel-rebook.txt` |
-| Report | Stream report counts active bookings by movie. | Passed; Interstellar count shown after rebooking. | `docs/evidence/phase1-reload-cancel-rebook.txt` |
-| Invalid input | Invalid email, unknown show and unavailable seat produce recoverable errors. | Passed; invalid email and booked A1 are rejected without corrupting bookings. | `docs/evidence/phase1-restart-check.txt` |
-| CSV/text format | Fields are escaped, parsed, and restored. | CSV records reload across separate processes; email/name are stored in rows. | `outputs/CineBookPrototype/data/bookings.txt` |
+| Full source compile (`--release 21 -Xlint:all`) | All `src/**/*.java` + `lib/mysql-connector-j-8.4.0.jar` | PASS (0 errors, 0 warnings) | Verified with JDK 26 `javac --release 21` |
+| Test suite compile (`--release 21 -Xlint:all`) | `test/CineBookPhase2Test.java` | PASS (0 errors, 0 warnings) | Verified against `out/` and MySQL Connector/J |
+| Password hashing & legacy auth | `PasswordUtil` | PASS | PBKDF2 hash/verify + legacy plaintext match |
+| User CSV persistence & legacy load | `AuthManager` + `FileCustomerRepository` | PASS | Legacy 4-col rows load; Admin auto-seeded; duplicate email blocked |
+| Catalog CRUD & referential guards | `CatalogManager` + `FileCatalogRepository` | PASS | Movie add/update/delete, show/screen/cinema CRUD, delete guards |
+| Booking restore, cancel persistence & rebook | `BookingManager` + `FileBookingRepository` | PASS | Startup restore marks seats booked; cancel persists and releases seats |
+| Stream analytics | `ReportService` | PASS | Excludes cancelled bookings from active counts and revenue |
+| CSV import/export & sync | `CsvImportExportService` | PASS | `.dat` movie import, CSV exports, and CSV-to-storage migration |
+| Storage fallback vs strict JDBC | `StorageManager` + `DatabaseConfig` | PASS | Unreachable MySQL falls back in `auto` mode and fails in `jdbc` mode |
+| Temporary seat hold, lock isolation, confirm & release | `SeatHoldManager` + `FileSeatHoldRepository` | PASS | Held seats block competing holds/bookings; confirm creates booking; release restores availability |
+| Seat hold background expiry cleanup & restart restore | `ScheduledExecutorService` + `SeatHoldManager` | PASS | Expired hold purged automatically by daemon thread; valid holds survive restart |
+| Snacks CRUD, checkout add-ons, CSV restore & revenue split | `SnackManager` + `FileSnackRepository` + `ReportService` | PASS | Merged snack quantities, blocked unavailable/referenced snacks, split ticket vs snack revenue |
+| CLI end-to-end smoke test (CSV) | `Main` with temp copy of `data/` | PASS (exit code 0) | Restored existing `CUS002` booking, booked `A1,A2`, ran Admin report/add/export |
+| Live MySQL 8.0 JDBC integration test | `Jdbc*Repository` + `SchemaInitializer` on `cinebook_test` | PASS (`11 passed, 0 failed`) | Verified DDL (`seat_holds`, `snacks`, `booking_addons`), transactional booking, `uq_held_show_seat`, hold expiry cleanup, restore, cancel, and rebook |
+| Live `Main` CLI with MySQL 8.0 | `Main` connected via `config/db.properties` (`cinebook`) | PASS (exit code 0) | Verified `MySQL JDBC -> jdbc:mysql://localhost:3306/cinebook`, snack checkout add-ons, Admin snack CRUD, and analytics split |
 
-## Reproduction
-
-From `outputs/CineBookPrototype` in PowerShell:
+## Reproduction (PowerShell)
 
 ```powershell
-javac --release 21 -d out src\cinebook\*.java
-java -cp out cinebook.CineBookMain
+$sources = Get-ChildItem -Path src -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
+javac --release 21 -Xlint:all -cp "lib\mysql-connector-j-8.4.0.jar" -d out $sources
+javac --release 21 -Xlint:all -cp "out;lib\mysql-connector-j-8.4.0.jar" -d out-test test\CineBookPhase2Test.java
+java -cp "out;out-test;lib\mysql-connector-j-8.4.0.jar" CineBookPhase2Test
 ```
-
-The default file is `data/bookings.txt`. The application restores active seat reservations from that file at startup. Set `CINEBOOK_BOOKINGS_FILE` to choose another file path.
-
-## Known limits
-
-No concurrency race, malformed-file injection, forced write-failure, admin workflow, or SQL/JDBC scenario was demonstrated. These are not represented as passed Phase 1 evidence.
