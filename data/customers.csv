@@ -1,3 +1,5 @@
-customer_id,name,email,password_hash
-CUS001,Yash Jagga,yashjagga884@gmail.com,sRM7BrAAXa1ZLbmbu9z2UA==:epLSuRVSgOEtI2kZp9k2pzBLBeXkDxYDXYxmFS+ImgY=
-CUS002,Yash,jaggayash034@gmail.com,y1a2s3h4
+user_id,name,email,password_hash,role
+CUS001,Yash Jagga,yashjagga884@gmail.com,sRM7BrAAXa1ZLbmbu9z2UA==:epLSuRVSgOEtI2kZp9k2pzBLBeXkDxYDXYxmFS+ImgY=,CUSTOMER
+CUS002,Yash,jaggayash034@gmail.com,y1a2s3h4,CUSTOMER
+ADM001,CineBook Admin,admin@cinebook.com,pbkdf2$tN6qKaeKpuotsQD5Rh3yxA==$O7Fk+PodrdmPmujujnzT5CQMERE2F3hPNoPvWPjUXXw=,ADMIN
+CUS003,Vaibhav,vaibhav367@gmail.com,pbkdf2$mpXABNBR+SVDcaO1fe48zg==$K1bgZCc2rf6LDzezd7Gk/R+vuAs3Gxtm/iFKMa3iw0E=,CUSTOMER

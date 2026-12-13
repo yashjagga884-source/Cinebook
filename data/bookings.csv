@@ -1,1 +1,3 @@
 booking_id,customer_id,customer_name,customer_email,movie_id,movie_name,cinema_id,cinema_name,show_id,show_date,show_time,total_price,booked_at,cancelled,seats
+CB-138DA6BF-0078-41BD-B7A0-45A18A6E73F4,CUS002,Yash,jaggayash034@gmail.com,MOV001,Interstellar,CIN001,PVR,SH001,28-09-2026,07:30 PM,750.0,2026-11-28T17:15:29.072270100,false,C4:PLATINUM:250.0;C5:PLATINUM:250.0;C6:PLATINUM:250.0
+CB-D8AE0814-A829-4DDA-8C86-30AF823B5058,CUS003,Vaibhav,vaibhav367@gmail.com,MOV001,Interstellar,CIN001,PVR,SH001,28-09-2026,07:30 PM,300.0,2026-12-13T00:04:41.131157900,false,A1:SILVER:150.0;A2:SILVER:150.0
