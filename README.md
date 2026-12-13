@@ -1,98 +1,93 @@
 # CineBook
 
-A standalone Java console application for browsing movies and shows, inspecting seat layouts, reserving seats, and managing bookings with UTF-8 CSV/text persistence — built using standard Java (`JDK 21+`) with no external libraries, SQL, or JDBC.
+A Java (`JDK 21+`) console cinema ticket booking application with **MySQL 8.0 JDBC** primary persistence, automatic **UTF-8 CSV fallback**, **Admin** catalogue/show management, **Java Stream** analytics reports, and **CSV import/export**.
 
 ## Overview
 
-CineBook prevents double-booking by tracking seat occupancy per show, validating seat selections, calculating tier-based ticket totals, generating unique booking references (`CB-<UUID>`), and verifying saved records by reloading the booking file after writes.
-
-The repository includes:
-- **Root Console Application (`src/`)**: Customer registration/login flow (`Main`, `Customer`, `User`, `BookingManager`, `FileBookingRepository`) with multi-seat reservation, history, and cancellation.
-- **Phase 1 20-Class Prototype (`outputs/CineBookPrototype/`)**: Modular 20-class `cinebook` package featuring guest booking, startup occupancy restoration from disk, cancellation persistence before seat release, and a Java Stream-based active booking report (`BookingReportService`).
-
-## Features
-
-- **Movie & Show Browsing**: Lists 5 sample movies (`Interstellar`, `The Dark Knight`, `Inception`, `Avengers`, `Spider-Man`) and 5 scheduled shows across `PVR (Mumbai)` and `INOX (Delhi)`, with search by title or genre.
-- **Seat Map & Tier Pricing**: Displays `O` (available) / `X` (booked) seat grids (`5x8` and `5x6` screens) with row-based pricing:
-  - Row A — `Silver`: Rs. 150.00
-  - Row B — `Gold`: Rs. 200.00
-  - Row C — `Platinum`: Rs. 250.00
-  - Rows D–E — `Recliner`: Rs. 350.00
-- **Input & Seat Validation**: Rejects invalid email formats, unknown shows, duplicate seat IDs, nonexistent seats, and already-booked seats without modifying availability.
-- **Atomic File Persistence**: Writes booking updates through a temporary file and moves it into place (`ATOMIC_MOVE` with fallback to `REPLACE_EXISTING`), then reloads and verifies booking reference, seat count, and total.
-- **Booking History, Cancellation & Reporting**: View confirmed/cancelled bookings, cancel active bookings to release seats, and generate a Stream-grouped active booking count per movie (in the Phase 1 prototype).
+CineBook prevents double-booking at both application and database levels:
+- **MySQL 8.0 JDBC Persistence (`src/jdbc/`)**: Stores `users`, `cinemas`, `screens`, `movies`, `shows`, `bookings`, `booking_seats`, `booking_addons`, `snacks`, and `seat_holds` using `PreparedStatement`, explicit JDBC transactions (`setAutoCommit(false)` / `commit()` / `rollback()`), and uniqueness constraints (`uq_active_show_seat`, `uq_held_show_seat`) to prevent double-booking or conflicting holds while permitting rebooking after cancellation/expiry.
+- **Automatic CSV Fallback (`src/util/`)**: If MySQL is unreachable or unconfigured (and `storage.mode=auto`), `StorageManager` automatically falls back to UTF-8 CSV files (`data/bookings.csv`, `data/customers.csv`, `data/movies.csv`, `data/cinemas.csv`, `data/screens.csv`, `data/shows.csv`, `data/seat_holds.csv`, `data/snacks.csv`) using atomic temp-file replacement.
+- **Snacks & Concessions Add-Ons**: Customers can browse snacks (`SNK001`–`SNK005`) and attach quantities (e.g. `SNK001:2,SNK003`) during checkout; Admin can add, update, disable, or delete snacks, and `ReportService` splits ticket vs. snack revenue.
+- **Temporary Seat Hold + Expiry Cleanup**: Seats selected during booking are temporarily locked (`H`) for a configurable TTL (`CINEBOOK_HOLD_SECONDS`, default `120`s). A background `ScheduledExecutorService` daemon thread (`CINEBOOK_HOLD_CLEANUP_SECONDS`, default `5`s) automatically expires and releases abandoned holds across memory, MySQL, and CSV.
+- **Startup Restoration & Cancellation Persistence**: Restores saved bookings, occupied seats, and unexpired holds on startup, verifies every saved booking by reloading from storage, and persists cancellations before releasing seats.
+- **Admin & Customer Roles**: Supports customer registration/login, movie search, seat map display, booking/cancellation, plus an Admin menu for movie/cinema/screen/show CRUD, all-booking management, Stream analytics, and CSV import/export/migration.
 
 ## Project Structure
 
 ```text
 Cinebook/
-├── src/                               # Root console app (registration/login + booking)
-│   ├── Main.java
-│   ├── manager/BookingManager.java
-│   ├── model/                         # Movie, Cinema, Screen, Show, Seat, SeatType, User, Customer, Booking
-│   └── util/FileBookingRepository.java
-├── outputs/CineBookPrototype/         # Standalone 20-class Phase 1 prototype
-│   ├── src/cinebook/                  # 20 top-level classes in package cinebook
-│   ├── data/bookings.txt
-│   └── README.md
-├── data/
-│   ├── movies.dat
-│   └── bookings.csv
-└── docs/                              # Scope, concept map, architecture, validation & test captures
-    ├── problem-and-scope.md
-    ├── concept-map.md
-    ├── design.md
-    ├── validation.md
-    ├── progress.md
-    └── evidence/
+├── config/
+│   └── db.properties.example        # Template for MySQL JDBC configuration
+├── data/                            # CSV fallback & sample seed data
+├── lib/
+│   └── mysql-connector-j-8.4.0.jar  # MySQL 8.0 Connector/J JDBC driver
+├── sql/
+│   └── schema.sql                   # Idempotent MySQL 8.0 DDL schema
+├── src/
+│   ├── Main.java                    # Console entrypoint
+│   ├── jdbc/                        # DatabaseConfig, JdbcConnectionManager, SchemaInitializer, Jdbc*Repository
+│   ├── manager/                     # StorageManager, AuthManager, CatalogManager, BookingManager, SeatHoldManager, SnackManager, ReportService, CsvImportExportService
+│   ├── model/                       # User, Customer, Admin, Movie, Cinema, Screen, Show, Seat, SeatType, SeatHold, SnackItem, BookingAddon, Booking
+│   ├── repository/                  # BookingRepository, CatalogRepository, UserRepository, SeatHoldRepository, SnackRepository, PersistedBooking, PersistedSeat, PersistedAddon
+│   ├── ui/                          # ConsolePrinter, AdminMenuHandler
+│   └── util/                        # CsvUtil, PasswordUtil, ValidationUtil, File*Repository
+├── test/
+│   └── CineBookPhase2Test.java      # Automated verification suite
+└── docs/                            # Scope, design, concept map, validation, and progress logs
 ```
 
 ## Prerequisites
 
 - **Java Development Kit (JDK) 21 LTS or later**
+- **MySQL Server 8.0** (optional at runtime — falls back automatically to CSV in `auto` mode)
+- **MySQL Connector/J** (`lib/mysql-connector-j-8.4.0.jar`, included)
 
-## Quick Run (One-Line Commands)
+## MySQL JDBC Configuration
 
-Compiled `.class` files are already included in `out/` and `outputs/CineBookPrototype/out/`, so you can launch immediately from the repository root in PowerShell:
+By default (`storage.mode=auto`), CineBook attempts to connect to `jdbc:mysql://localhost:3306/cinebook?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC` using `config/db.properties` and/or environment variables:
 
-- **Phase 1 Prototype (Recommended):**
+1. Copy `config/db.properties.example` to `config/db.properties` (gitignored) and fill in `db.user` / `db.password`, **or**
+2. Set environment variables:
+   - `CINEBOOK_DB_URL`
+   - `CINEBOOK_DB_USER`
+   - `CINEBOOK_DB_PASSWORD`
+   - `CINEBOOK_STORAGE_MODE` (`auto`, `jdbc`, or `csv`)
+3. Optionally pre-create the schema manually with `mysql -u root -p < sql/schema.sql` (otherwise `SchemaInitializer` runs idempotent `CREATE TABLE IF NOT EXISTS` statements automatically on connection).
+
+### Default Admin Account
+
+When no admin exists in storage, `AuthManager` seeds an admin account using `CINEBOOK_ADMIN_EMAIL` (default `admin@cinebook.com`) and `CINEBOOK_ADMIN_PASSWORD` (default `admin123`), stored hashed with PBKDF2-HMAC-SHA256.
+
+## Compile, Run & Test (PowerShell)
+
+- **Compile & Run:**
   ```powershell
-  cd outputs/CineBookPrototype; java -cp out cinebook.CineBookMain
+  $sources = Get-ChildItem -Path src -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
+  javac --release 21 -Xlint:all -cp "lib\mysql-connector-j-8.4.0.jar" -d out $sources
+  if ($?) { java -cp "out;lib\mysql-connector-j-8.4.0.jar" Main }
   ```
-- **Root Application:**
+
+- **Run Automated Tests (CSV + Fallback + Optional Live MySQL):**
   ```powershell
-  java -cp out Main
+  javac --release 21 -Xlint:all -cp "out;lib\mysql-connector-j-8.4.0.jar" -d out-test test\CineBookPhase2Test.java
+  if ($?) { java -cp "out;out-test;lib\mysql-connector-j-8.4.0.jar" CineBookPhase2Test }
   ```
-
-### Compile & Run from Source (One-Line)
-
-If you modify `.java` files, compile and run in one line (PowerShell):
-
-- **Phase 1 Prototype:**
+  To include the live MySQL JDBC integration test against a dedicated test schema:
   ```powershell
-  cd outputs/CineBookPrototype; javac --release 21 -d out src\cinebook\*.java; if ($?) { java -cp out cinebook.CineBookMain }
+  $env:CINEBOOK_TEST_JDBC_URL="jdbc:mysql://localhost:3306/cinebook_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  $env:CINEBOOK_TEST_JDBC_USER="root"
+  $env:CINEBOOK_TEST_JDBC_PASSWORD="<your-password>"
+  java -cp "out;out-test;lib\mysql-connector-j-8.4.0.jar" CineBookPhase2Test
   ```
-  - Default booking store: `outputs/CineBookPrototype/data/bookings.txt` (restores active bookings and occupied seats on startup; override with `CINEBOOK_BOOKINGS_FILE`).
 
-- **Root Application:**
-  ```powershell
-  javac --release 21 -d out src\Main.java src\model\*.java src\manager\*.java src\util\*.java; if ($?) { java -cp out Main }
-  ```
-  - Default booking store: `data/bookings.csv` (override with `CINEBOOK_BOOKINGS_FILE`).
-
-## Documentation & Validation Evidence
+## Documentation
 
 - [Problem and Scope](docs/problem-and-scope.md)
 - [Design and Architecture](docs/design.md)
 - [Java Concept Map](docs/concept-map.md)
 - [Validation Record](docs/validation.md)
 - [Milestone Progress](docs/progress.md)
-- [Captured Run Logs](docs/evidence/README.md)
-
-## Known Scope & Limitations
-
-- Single-process academic prototype; not intended for concurrent multi-process file locking or production payment processing.
-- Movie and show catalogues are preloaded in code; admin catalogue management, SQL/JDBC persistence, and external inventory integration are outside Phase 1 scope.
+- [SQL Schema](sql/schema.sql)
 
 ## Contributors
 
