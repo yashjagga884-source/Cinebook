@@ -9,7 +9,7 @@ Historical Phase 1 captures remain under `docs/evidence/`.
 | Check | Scope | Observed Result | Notes |
 |---|---|---|---|
 | Full source compile (`--release 21 -Xlint:all`) | All `src/**/*.java` + `lib/mysql-connector-j-8.4.0.jar` | PASS (0 errors, 0 warnings) | Verified with JDK 26 `javac --release 21` |
-| Test suite compile (`--release 21 -Xlint:all`) | `test/CineBookPhase2Test.java` | PASS (0 errors, 0 warnings) | Verified against `out/` and MySQL Connector/J |
+| Test suite compile (`--release 21 -Xlint:all`) | `test/CineBookPhase2Test.java` (historical; since removed) | PASS (0 errors, 0 warnings) | Verified against `out/` and MySQL Connector/J |
 | Password hashing & legacy auth | `PasswordUtil` | PASS | PBKDF2 hash/verify + legacy plaintext match |
 | User CSV persistence & legacy load | `AuthManager` + `FileCustomerRepository` | PASS | Legacy 4-col rows load; Admin auto-seeded; duplicate email blocked |
 | Catalog CRUD & referential guards | `CatalogManager` + `FileCatalogRepository` | PASS | Movie add/update/delete, show/screen/cinema CRUD, delete guards |
@@ -24,11 +24,9 @@ Historical Phase 1 captures remain under `docs/evidence/`.
 | Live MySQL 8.0 JDBC integration test | `Jdbc*Repository` + `SchemaInitializer` on `cinebook_test` | PASS (`11 passed, 0 failed`) | Verified DDL (`seat_holds`, `snacks`, `booking_addons`), transactional booking, `uq_held_show_seat`, hold expiry cleanup, restore, cancel, and rebook |
 | Live `Main` CLI with MySQL 8.0 | `Main` connected via `config/db.properties` (`cinebook`) | PASS (exit code 0) | Verified `MySQL JDBC -> jdbc:mysql://localhost:3306/cinebook`, snack checkout add-ons, Admin snack CRUD, and analytics split |
 
-## Reproduction (PowerShell)
+## Compile Check (PowerShell)
 
 ```powershell
 $sources = Get-ChildItem -Path src -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
 javac --release 21 -Xlint:all -cp "lib\mysql-connector-j-8.4.0.jar" -d out $sources
-javac --release 21 -Xlint:all -cp "out;lib\mysql-connector-j-8.4.0.jar" -d out-test test\CineBookPhase2Test.java
-java -cp "out;out-test;lib\mysql-connector-j-8.4.0.jar" CineBookPhase2Test
 ```

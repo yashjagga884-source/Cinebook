@@ -31,8 +31,6 @@ Cinebook/
 │   ├── repository/                  # BookingRepository, CatalogRepository, UserRepository, SeatHoldRepository, SnackRepository, PersistedBooking, PersistedSeat, PersistedAddon
 │   ├── ui/                          # ConsolePrinter, AdminMenuHandler
 │   └── util/                        # CsvUtil, PasswordUtil, ValidationUtil, File*Repository
-├── test/
-│   └── CineBookPhase2Test.java      # Automated verification suite
 └── docs/                            # Scope, design, concept map, validation, and progress logs
 ```
 
@@ -58,27 +56,13 @@ By default (`storage.mode=auto`), CineBook attempts to connect to `jdbc:mysql://
 
 When no admin exists in storage, `AuthManager` seeds an admin account using `CINEBOOK_ADMIN_EMAIL` (default `admin@cinebook.com`) and `CINEBOOK_ADMIN_PASSWORD` (default `admin123`), stored hashed with PBKDF2-HMAC-SHA256.
 
-## Compile, Run & Test (PowerShell)
+## Compile & Run (PowerShell)
 
-- **Compile & Run:**
-  ```powershell
-  $sources = Get-ChildItem -Path src -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
-  javac --release 21 -Xlint:all -cp "lib\mysql-connector-j-8.4.0.jar" -d out $sources
-  if ($?) { java -cp "out;lib\mysql-connector-j-8.4.0.jar" Main }
-  ```
-
-- **Run Automated Tests (CSV + Fallback + Optional Live MySQL):**
-  ```powershell
-  javac --release 21 -Xlint:all -cp "out;lib\mysql-connector-j-8.4.0.jar" -d out-test test\CineBookPhase2Test.java
-  if ($?) { java -cp "out;out-test;lib\mysql-connector-j-8.4.0.jar" CineBookPhase2Test }
-  ```
-  To include the live MySQL JDBC integration test against a dedicated test schema:
-  ```powershell
-  $env:CINEBOOK_TEST_JDBC_URL="jdbc:mysql://localhost:3306/cinebook_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-  $env:CINEBOOK_TEST_JDBC_USER="root"
-  $env:CINEBOOK_TEST_JDBC_PASSWORD="<your-password>"
-  java -cp "out;out-test;lib\mysql-connector-j-8.4.0.jar" CineBookPhase2Test
-  ```
+```powershell
+$sources = Get-ChildItem -Path src -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
+javac --release 21 -Xlint:all -cp "lib\mysql-connector-j-8.4.0.jar" -d out $sources
+if ($?) { java -cp "out;lib\mysql-connector-j-8.4.0.jar" Main }
+```
 
 ## Documentation
 

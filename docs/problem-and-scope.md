@@ -22,4 +22,4 @@ A small cinema needs a consistent way to display movie performances and seat ava
 
 - Targets JDK 21+ compatibility (`--release 21`) with `mysql-connector-j-8.4.0.jar` in `lib/` (plain `javac` build, no Maven/Gradle required).
 - Single-process console UI; concurrent booking safety at the database layer is reinforced via InnoDB transactions and `uq_active_show_seat`.
-- Phase 1 evidence files under `docs/evidence/` are preserved as historical baseline artifacts; Phase 2 verification records are tracked in `docs/validation.md` and `test/CineBookPhase2Test.java`.
+- Phase 1 evidence files under `docs/evidence/` are preserved as historical baseline artifacts; Phase 2 verification records are tracked in `docs/validation.md`.
